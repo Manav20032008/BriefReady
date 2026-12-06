@@ -1,0 +1,19 @@
+# Render blueprint: deploys the API from /backend (free tier).
+services:
+  - type: web
+    name: briefready-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: GEMINI_API_KEY
+        sync: false          # paste in the Render dashboard
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: FRONTEND_ORIGINS
+        sync: false          # e.g. https://briefready.vercel.app
