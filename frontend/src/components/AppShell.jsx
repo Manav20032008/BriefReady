@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGE_OPTIONS, formatShortDate } from '../lib/platformHelpers.js';
 import {
   IconBell,
@@ -12,6 +12,77 @@ import {
   IconUser,
   IconUsers,
 } from './Icons.jsx';
+
+function DarkLanguageSelect({ id, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  const selected = options.find((opt) => opt.code === value) || options[0];
+
+  return (
+    <div ref={wrapRef} className="relative mt-1">
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between rounded-md border border-white/15 bg-[#252A4A] px-2.5 py-1.5 text-left text-xs font-medium text-white transition hover:border-white/30 hover:bg-[#2E345B]"
+      >
+        <span className="truncate">{selected ? selected.name : value}</span>
+        <span className="ml-2 text-[10px] text-white/70">{open ? '▴' : '▾'}</span>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute bottom-full left-0 z-30 mb-1 max-h-48 w-full overflow-y-auto rounded-md border border-white/15 bg-[#181B32] py-1 text-xs text-white shadow-xl"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.code === value;
+            return (
+              <li key={opt.code} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.code);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between px-2.5 py-1.5 text-left transition ${
+                    isSelected
+                      ? 'bg-brand font-semibold text-ink'
+                      : 'text-white/90 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="truncate">{opt.name}</span>
+                  {isSelected && <span className="text-[11px]">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function AppShell({
   user,
@@ -104,16 +175,12 @@ export default function AppShell({
               <IconGlobe className="h-3.5 w-3.5" />
               Preferred Language
             </label>
-            <select
+            <DarkLanguageSelect
               id="sidebar-lang"
               value={user.preferred_lang}
-              onChange={(e) => onChangeLanguage(e.target.value)}
-              className="mt-1 w-full rounded-md border border-white/10 bg-white/10 px-2.5 py-1.5 text-xs text-white"
-            >
-              {LANGUAGE_OPTIONS.map((l) => (
-                <option key={l.code} value={l.code}>{l.name}</option>
-              ))}
-            </select>
+              options={LANGUAGE_OPTIONS}
+              onChange={onChangeLanguage}
+            />
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-lg bg-white/10 p-2.5">

@@ -18,6 +18,10 @@
   textarea {
     font-family: inherit;
   }
+  aside select option {
+    background-color: #20233F;
+    color: #F8F7FF;
+  }
 }
 
 .text-brand { color: #4c36a3; }
