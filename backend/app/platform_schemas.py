@@ -34,6 +34,31 @@ class DemoLoginRequest(BaseModel):
 class UpdateUserRequest(BaseModel):
     preferred_lang: Optional[str] = Field(None, min_length=2, max_length=10)
     name: Optional[str] = Field(None, min_length=2, max_length=100)
+    company: Optional[str] = Field(None, max_length=120)
+    headline: Optional[str] = Field(None, max_length=160)
+    bio: Optional[str] = Field(None, max_length=1500)
+    skills: Optional[list[str]] = None
+    hourly_rate: Optional[str] = Field(None, max_length=60)
+    portfolio_url: Optional[str] = Field(None, max_length=300)
+    availability: Optional[Literal["available", "limited", "booked"]] = None
+    availability: Optional[Literal["available", "limited", "booked"]] = None
+
+
+class TotpVerifyRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=16)
+
+
+class TotpLoginVerifyRequest(BaseModel):
+    challenge_token: str = Field(..., min_length=10)
+    code: str = Field(..., min_length=6, max_length=16)
+
+
+class CreateReviewRequest(BaseModel):
+    freelancer_id: str = Field(..., min_length=3)
+    review_type: Literal["freelancer", "project"]
+    project_id: Optional[str] = None
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=5, max_length=1500)
 
 
 class AttachmentItem(BaseModel):
@@ -41,6 +66,16 @@ class AttachmentItem(BaseModel):
     size: str = Field("", max_length=40)
     type: str = Field("", max_length=80)
     data_url: Optional[str] = Field(None, max_length=1_500_000)
+
+
+class UpdateProjectRequest(BaseModel):
+    title: Optional[str] = Field(None, min_length=3, max_length=140)
+    description: Optional[str] = Field(None, min_length=8, max_length=6000)
+    expected_deadline: Optional[str] = Field(None, max_length=100)
+    budget: Optional[str] = Field(None, max_length=100)
+    reference_links: Optional[list[str]] = None
+    attachments: Optional[list[AttachmentItem]] = None
+    client_lang: Optional[str] = Field(None, min_length=2, max_length=10)
 
 
 class CreateProjectRequest(BaseModel):

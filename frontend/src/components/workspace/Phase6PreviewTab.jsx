@@ -21,16 +21,16 @@ function BuiltinDemoSite({ url, versionNumber, viewport }) {
   const compact = viewport === 'mobile';
 
   return (
-    <div className="min-h-[420px] bg-slate-50 text-ink">
+    <div className="min-h-[420px] bg-canvas text-ink">
       {/* Top Navbar */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-[#0F172A] px-4 py-3 text-white">
+      <div className="flex items-center justify-between border-b border-white/10 bg-ink px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded bg-brand text-xs font-bold">N</span>
           <span className="font-semibold tracking-tight">NovaShop</span>
           <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Live v{versionNumber}</span>
         </div>
         {!compact && (
-          <div className="flex gap-4 text-xs text-slate-300">
+          <div className="flex gap-4 text-xs text-white/70">
             <span>Home</span>
             <span className="font-semibold text-white">Shop</span>
             <span>Orders</span>
@@ -46,7 +46,7 @@ function BuiltinDemoSite({ url, versionNumber, viewport }) {
       </div>
 
       {/* Hero */}
-      <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2B4FA8] px-5 py-6 text-white">
+      <div className="bg-gradient-to-r from-ink via-[#3A3568] to-brand px-5 py-6 text-white">
         <p className="text-[11px] uppercase tracking-wider text-blue-200">Interactive Staging Build</p>
         <h4 className="mt-1 text-xl font-bold">Everyday Essentials, Delivered Fast</h4>
         <p className="mt-1 text-xs text-blue-100">
@@ -62,7 +62,7 @@ function BuiltinDemoSite({ url, versionNumber, viewport }) {
             type="button"
             onClick={() => setActiveFilter(f)}
             className={`rounded-full border px-3 ${isV2 ? 'py-1.5 text-xs' : 'py-0.5 text-[11px]'} font-medium ${
-              activeFilter === f ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-700'
+              activeFilter === f ? 'border-brand bg-brand text-ink' : 'border-line bg-white text-ink'
             }`}
           >
             {f}
@@ -79,15 +79,15 @@ function BuiltinDemoSite({ url, versionNumber, viewport }) {
         ]
           .filter((p) => activeFilter === 'All' || p.cat === activeFilter)
           .map((item) => (
-            <div key={item.name} className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-              <div className="h-20 rounded bg-gradient-to-br from-slate-100 to-slate-200" />
+            <div key={item.name} className="rounded-lg border border-line bg-white p-3 shadow-sm">
+              <div className="h-20 rounded bg-gradient-to-br from-brand-soft to-sky" />
               <p className="mt-2 text-xs font-semibold">{item.name}</p>
               <div className="mt-1 flex items-center justify-between">
                 <span className="text-xs font-bold text-brand">{item.price}</span>
                 <button
                   type="button"
                   onClick={() => setCartCount((c) => c + 1)}
-                  className="rounded bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white"
+                  className="rounded bg-ink px-2 py-1 text-[10px] font-semibold text-white"
                 >
                   + Add
                 </button>
@@ -106,8 +106,8 @@ function BuiltinDemoSite({ url, versionNumber, viewport }) {
             <span className="text-ok">✓ Packed</span>
             <span className="h-0.5 flex-1 mx-1 bg-brand" />
             <span className="text-brand font-bold">● Out for Delivery</span>
-            <span className="h-0.5 flex-1 mx-1 bg-slate-200" />
-            <span className="text-slate-400">Delivered</span>
+            <span className="h-0.5 flex-1 mx-1 bg-line" />
+            <span className="text-muted">Delivered</span>
           </div>
         </div>
       )}
@@ -335,7 +335,7 @@ export default function Phase6PreviewTab({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-line bg-slate-200/70 p-4 flex justify-center overflow-x-auto">
+              <div className="rounded-xl border border-line bg-canvas p-4 flex justify-center overflow-x-auto">
                 <div
                   className="overflow-hidden rounded-xl border border-line bg-white shadow-lg transition-all"
                   style={{ width: vpSpec.width, maxWidth: '100%' }}

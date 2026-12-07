@@ -105,6 +105,41 @@ def _domain_missing_considerations(text: str, existing_missing: list[dict[str, A
     return out
 
 
+def compute_scope_risks(text: str, analysis: dict[str, Any], budget: str | None = None, deadline: str | None = None) -> list[dict[str, str]]:
+    """Detect realism / scope-to-timeline mismatches beyond presence checks."""
+    risks: list[dict[str, str]] = []
+    confirmed = analysis.get("confirmed") or []
+    features = [c for c in confirmed if c.get("category") == "feature"]
+    unclear = analysis.get("unclear") or []
+    low = (text or "").lower()
+
+    if len(features) >= 4 and any(k in low for k in ("asap", "urgent", "tomorrow", "2 days", "3 days", "this week")):
+        risks.append({
+            "severity": "high",
+            "title": "Timeline vs. Feature Density Mismatch",
+            "detail": f"{len(features)} distinct features were requested alongside urgent timing wording. Confirm phased MVP delivery vs. full scope.",
+        })
+    if any(k in low for k in ("payment", "stripe", "razorpay", "checkout")) and not any(k in low for k in ("revision", "refund", "cancel")):
+        risks.append({
+            "severity": "medium",
+            "title": "Financial Flow Edge Cases Unspecified",
+            "detail": "Payments are requested without specifying refund, cancellation, or failed-payment handling.",
+        })
+    if len(unclear) >= 3:
+        risks.append({
+            "severity": "medium",
+            "title": "High Subjective Language Count",
+            "detail": f"{len(unclear)} subjective/elastic terms detected. Lock objective acceptance criteria before quoting.",
+        })
+    if not (budget or "").strip() and any(d.get("id") == "budget" and d.get("status") == "missing" for d in (analysis.get("dimensions") or [])):
+        risks.append({
+            "severity": "high",
+            "title": "Unbounded Budget Risk",
+            "detail": "No budget range is defined yet; clarify target budget before detailed design or architecture work.",
+        })
+    return risks
+
+
 def analyze_project_requirements(
     *,
     title: str,
@@ -127,6 +162,7 @@ def analyze_project_requirements(
     result = analyze_text(combined_text, settings, llm)
     result["missing"] = _domain_missing_considerations(combined_text, result["missing"])
     result["clarity"] = compute_clarity_score(result)
+    result["risks"] = compute_scope_risks(combined_text, result, budget, expected_deadline)
     result["analyzed_text"] = combined_text
     return result
 

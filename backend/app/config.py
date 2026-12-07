@@ -38,6 +38,7 @@ class Settings:
     database_path: str = "briefready.db"
     jwt_secret: str = "briefready-dev-secret-change-in-production"
     seed_demo_data: bool = True
+    strict_email_dns: bool = False
 
     @property
     def ai_enabled(self) -> bool:
@@ -63,4 +64,5 @@ def load_settings() -> Settings:
         database_path=os.getenv("DATABASE_PATH", "briefready.db").strip() or "briefready.db",
         jwt_secret=os.getenv("JWT_SECRET", "briefready-dev-secret-change-in-production").strip(),
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
+        strict_email_dns=_bool("STRICT_EMAIL_DNS", False),
     )

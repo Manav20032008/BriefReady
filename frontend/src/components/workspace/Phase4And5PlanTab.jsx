@@ -7,8 +7,8 @@ function TaskDonut({ total, completed, inProgress, pending }) {
   const cDeg = (completed / safeTotal) * 360;
   const iDeg = (inProgress / safeTotal) * 360;
   const bg = total === 0
-    ? '#E2E8F0'
-    : `conic-gradient(#0B6E5B 0deg ${cDeg}deg, #2B4FA8 ${cDeg}deg ${cDeg + iDeg}deg, #CBD5E1 ${cDeg + iDeg}deg 360deg)`;
+    ? '#E4E0F2'
+    : `conic-gradient(#BCE8D1 0deg ${cDeg}deg, #A8D8F0 ${cDeg}deg ${cDeg + iDeg}deg, #E4E0F2 ${cDeg + iDeg}deg 360deg)`;
 
   return (
     <div className="flex items-center gap-4">
@@ -20,15 +20,15 @@ function TaskDonut({ total, completed, inProgress, pending }) {
       </div>
       <div className="space-y-1 text-xs">
         <p className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-ok" /> Completed: <strong>{completed}</strong></p>
-        <p className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-brand" /> In Progress: <strong>{inProgress}</strong></p>
-        <p className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> Pending: <strong>{pending}</strong></p>
+        <p className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-sky" /> In Progress: <strong>{inProgress}</strong></p>
+        <p className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" /> Pending: <strong>{pending}</strong></p>
       </div>
     </div>
   );
 }
 
 const TASK_STATUS_BADGE = {
-  pending: 'bg-slate-100 text-muted border-line',
+  pending: 'bg-canvas text-muted border-line',
   in_progress: 'bg-brand-soft text-brand border-brand/30',
   completed: 'bg-ok-soft text-ok border-ok/30',
 };
@@ -134,7 +134,7 @@ export default function Phase4And5PlanTab({
           </div>
           <p className="mt-2 text-4xl font-bold text-ink">{prog.percent}%</p>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-canvas">
-            <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${prog.percent}%` }} />
+            <div className="h-full rounded-full bg-sky transition-all" style={{ width: `${prog.percent}%` }} />
           </div>
           <p className="mt-2 text-[11px] text-muted">
             Computed strictly from completed task weights ({prog.completed_weight}/{prog.total_weight} pts) — never manually overridden.
@@ -149,7 +149,7 @@ export default function Phase4And5PlanTab({
               <div key={m.id} className="flex items-center gap-2 text-xs">
                 <span className="w-24 truncate font-medium text-ink">{m.title}</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas">
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${m.progress?.percent || 0}%` }} />
+                  <div className="h-full rounded-full bg-sky" style={{ width: `${m.progress?.percent || 0}%` }} />
                 </div>
                 <span className="w-8 text-right font-semibold text-muted">{m.progress?.percent || 0}%</span>
               </div>
@@ -212,7 +212,7 @@ export default function Phase4And5PlanTab({
                   {(m.tasks || []).map((t) => (
                     <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <IconCheckCircle className={`h-4 w-4 shrink-0 ${t.status === 'completed' ? 'text-ok' : t.status === 'in_progress' ? 'text-brand' : 'text-slate-300'}`} />
+                        <IconCheckCircle className={`h-4 w-4 shrink-0 ${t.status === 'completed' ? 'text-ok-ink' : t.status === 'in_progress' ? 'text-sky-ink' : 'text-line'}`} />
                         <span className={`truncate ${t.status === 'completed' ? 'line-through text-muted' : 'font-medium text-ink'}`}>
                           {t.title}
                         </span>

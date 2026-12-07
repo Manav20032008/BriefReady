@@ -7,15 +7,18 @@ from typing import Any
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from .ai_service import SUPPORTED_LANGUAGES, translate_message
-from .auth import create_token, decode_token, verify_password
+from .auth import EmailValidationError, build_otpauth_uri, create_token, decode_token, validate_email, verify_password
 from .config import Settings
 from .database import Database
 from .llm import LLMClient
+from .qr import generate_qr_svg
 from .platform_schemas import (
     AnswerClarificationsRequest,
     ChangeRequestCreate,
     ChangeRespondRequest,
     CreateProjectRequest,
+    UpdateProjectRequest,
+    CreateReviewRequest,
     DeliverableCreateRequest,
     DeliverableReviewRequest,
     DemoLoginRequest,
@@ -29,6 +32,8 @@ from .platform_schemas import (
     RegisterRequest,
     TaskCreateRequest,
     TaskUpdateRequest,
+    TotpLoginVerifyRequest,
+    TotpVerifyRequest,
     TranslatePreviewRequest,
     UpdateBriefRequest,
     UpdateUserRequest,
@@ -78,9 +83,13 @@ def build_platform_router(db: Database, settings: Settings, llm: LLMClient | Non
     @router.post("/auth/register")
     def register(body: RegisterRequest) -> dict[str, Any]:
         try:
+            valid_email = validate_email(body.email, check_dns=settings.strict_email_dns)
+        except EmailValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        try:
             user = db.create_user(
                 name=body.name,
-                email=body.email,
+                email=valid_email,
                 password=body.password,
                 role=body.role,
                 preferred_lang=body.preferred_lang,
@@ -93,12 +102,52 @@ def build_platform_router(db: Database, settings: Settings, llm: LLMClient | Non
 
     @router.post("/auth/login")
     def login(body: LoginRequest) -> dict[str, Any]:
-        row = db.get_user_by_email(body.email)
+        try:
+            clean_email = validate_email(body.email, check_dns=False)
+        except EmailValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        row = db.get_user_by_email(clean_email)
         if not row or not verify_password(body.password, row["password_hash"]):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         user = db._user_dict(row)
+        if user and user.get("totp_enabled"):
+            challenge = create_token({"sub": user["id"], "purpose": "2fa"}, settings.jwt_secret, ttl_seconds=300)
+            return {"requires_2fa": True, "challenge_token": challenge, "email": user["email"]}
+        token = create_token({"sub": user["id"], "role": user["role"]}, settings.jwt_secret)
+        return {"requires_2fa": False, "token": token, "user": user}
+
+    @router.post("/auth/2fa/verify-login")
+    def verify_2fa_login(body: TotpLoginVerifyRequest) -> dict[str, Any]:
+        claims = decode_token(body.challenge_token, settings.jwt_secret)
+        if not claims or claims.get("purpose") != "2fa" or not claims.get("sub"):
+            raise HTTPException(status_code=401, detail="2FA challenge expired. Please sign in again.")
+        user = db.verify_user_totp(str(claims["sub"]), body.code)
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid Google Authenticator code or backup code.")
         token = create_token({"sub": user["id"], "role": user["role"]}, settings.jwt_secret)
         return {"token": token, "user": user}
+
+    @router.post("/auth/2fa/setup")
+    def setup_2fa(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        res = db.begin_totp_setup(user["id"])
+        uri = build_otpauth_uri(res["secret"], res["email"], issuer="BriefReady")
+        qr_svg = generate_qr_svg(uri)
+        return {"secret": res["secret"], "otpauth_uri": uri, "qr_svg": qr_svg}
+
+    @router.post("/auth/2fa/enable")
+    def enable_2fa(body: TotpVerifyRequest, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        try:
+            return db.enable_totp(user["id"], body.code)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    @router.post("/auth/2fa/disable")
+    def disable_2fa(body: TotpVerifyRequest, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        try:
+            updated = db.disable_totp(user["id"], body.code)
+            return {"user": updated}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
 
     @router.post("/auth/demo-login")
     def demo_login(body: DemoLoginRequest) -> dict[str, Any]:
@@ -117,12 +166,70 @@ def build_platform_router(db: Database, settings: Settings, llm: LLMClient | Non
 
     @router.patch("/auth/me")
     def update_me(body: UpdateUserRequest, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        updated = db.update_user_preferences(user["id"], preferred_lang=body.preferred_lang, name=body.name)
+        updated = db.update_user_preferences(
+            user["id"],
+            preferred_lang=body.preferred_lang,
+            name=body.name,
+            company=body.company,
+            headline=body.headline,
+            bio=body.bio,
+            skills=body.skills,
+            hourly_rate=body.hourly_rate,
+            portfolio_url=body.portfolio_url,
+            availability=body.availability,
+        )
         return {"user": updated}
 
     @router.get("/freelancers")
     def list_freelancers(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        return {"freelancers": db.list_freelancers()}
+        return {"freelancers": db.list_freelancers(viewer_id=user["id"])}
+
+    @router.get("/saved-freelancers")
+    def saved_freelancers(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        require_client(user)
+        return {"freelancers": db.list_saved_freelancers(user["id"])}
+
+    @router.post("/freelancers/{freelancer_id}/save")
+    def save_freelancer(freelancer_id: str, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        require_client(user)
+        try:
+            db.save_freelancer(user["id"], freelancer_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        profile = db.get_freelancer_profile(freelancer_id, viewer_id=user["id"])
+        return profile or {"ok": True}
+
+    @router.delete("/freelancers/{freelancer_id}/save")
+    def unsave_freelancer(freelancer_id: str, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        require_client(user)
+        db.unsave_freelancer(user["id"], freelancer_id)
+        profile = db.get_freelancer_profile(freelancer_id, viewer_id=user["id"])
+        return profile or {"ok": True}
+
+    @router.get("/freelancers/{freelancer_id}/profile")
+    def freelancer_profile(freelancer_id: str, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        profile = db.get_freelancer_profile(freelancer_id, viewer_id=user["id"])
+        if not profile:
+            raise HTTPException(status_code=404, detail="Freelancer not found.")
+        return profile
+
+    @router.post("/reviews")
+    def post_review(body: CreateReviewRequest, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        require_client(user)
+        try:
+            profile = db.create_review(
+                freelancer_id=body.freelancer_id,
+                client_id=user["id"],
+                review_type=body.review_type,
+                rating=body.rating,
+                comment=body.comment,
+                project_id=body.project_id,
+            )
+            return profile
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
 
     # --------------------------------------------------------- notifications
     @router.get("/notifications")
@@ -155,6 +262,36 @@ def build_platform_router(db: Database, settings: Settings, llm: LLMClient | Non
             client_lang=body.client_lang or user["preferred_lang"],
             llm=llm,
         )
+        return {"project": proj}
+
+    @router.patch("/projects/{project_id}")
+    def update_project(
+        project_id: str,
+        body: UpdateProjectRequest,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        require_client(user)
+        if not db.user_can_access_project(user, project_id):
+            raise HTTPException(status_code=403, detail="You do not have access to this project.")
+        try:
+            proj = db.update_client_project(
+                project_id,
+                user["id"],
+                title=body.title,
+                description=body.description,
+                expected_deadline=body.expected_deadline,
+                budget=body.budget,
+                reference_links=body.reference_links,
+                attachments=[a.model_dump() for a in body.attachments] if body.attachments is not None else None,
+                client_lang=body.client_lang,
+                llm=llm,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
         return {"project": proj}
 
     @router.get("/projects/{project_id}")

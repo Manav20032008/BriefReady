@@ -63,7 +63,7 @@ export default function PasteWorkspace({ text, onText, onAnalyze, loading, error
           type="button"
           onClick={onAnalyze}
           disabled={loading || tooShort || tooLong}
-          className="rounded-md bg-brand px-5 py-3 text-base font-medium text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-brand px-5 py-3 text-base font-semibold text-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? 'Analyzing...' : 'Analyze message'}
         </button>

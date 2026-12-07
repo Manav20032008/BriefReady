@@ -14,7 +14,7 @@ const REASONS = {
 const CATEGORY = { deliverable: 'Deliverable', feature: 'Feature', constraint: 'Constraint', date: 'Date', responsibility: 'Responsibility' };
 
 const STATUS = {
-  covered: { icon: '✓', label: 'Stated', cls: 'bg-ok-soft text-ok' },
+  covered: { icon: '✓', label: 'Stated', cls: 'bg-ok-soft text-ok-ink' },
   missing: { icon: '✕', label: 'Missing', cls: 'bg-bad-soft text-bad' },
   unclear: { icon: '!', label: 'Check', cls: 'bg-warn-soft text-warn' },
 };

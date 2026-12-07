@@ -37,7 +37,7 @@ export default function QuestionsPanel({ questions, analysis, title, brief, onBr
                 role="radio"
                 aria-checked={channel === c.id}
                 onClick={() => setChannel(c.id)}
-                className={`px-3 py-2 text-sm font-medium ${channel === c.id ? 'bg-brand text-white' : 'hover:bg-canvas'}`}
+                className={`px-3 py-2 text-sm font-medium ${channel === c.id ? 'bg-brand font-semibold text-ink' : 'hover:bg-canvas'}`}
               >
                 {c.label}
               </button>

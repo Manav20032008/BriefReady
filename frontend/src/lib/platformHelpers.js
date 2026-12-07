@@ -14,12 +14,47 @@ export const LANGUAGE_OPTIONS = [
 
 export const LANG_NAME = Object.fromEntries(LANGUAGE_OPTIONS.map((l) => [l.code, l.name]));
 
+export const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'mailinator.com',
+  'tempmail.com',
+  'temp-mail.org',
+  '10minutemail.com',
+  'guerrillamail.com',
+  'guerrillamail.info',
+  'yopmail.com',
+  'throwaway.email',
+  'trashmail.com',
+  'fakeinbox.com',
+  'sharklasers.com',
+  'getnada.com',
+  'dispostable.com',
+  'maildrop.cc',
+  'mintemail.com',
+  'mytemp.email',
+  'emailondeck.com',
+]);
+
+const EMAIL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+
+export function validateEmailFormat(email) {
+  const clean = (email || '').trim().toLowerCase();
+  if (!clean) return { valid: false, error: 'Email address is required.' };
+  if (clean.includes('..') || !EMAIL_RE.test(clean)) {
+    return { valid: false, error: 'Please enter a valid email ID (e.g., name@company.com).' };
+  }
+  const domain = clean.split('@')[1] || '';
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain) || domain.endsWith('.invalid') || domain === 'localhost') {
+    return { valid: false, error: 'Disposable or temporary email IDs are not allowed.' };
+  }
+  return { valid: true, email: clean };
+}
+
 export const STATUS_META = {
   requested: { label: 'New Request', tone: 'bg-warn-soft text-warn border-warn/30' },
-  clarification: { label: 'Clarification', tone: 'bg-brand-soft text-brand border-brand/30' },
-  brief_review: { label: 'Brief Review', tone: 'bg-brand-soft text-brand border-brand/30' },
-  active: { label: 'In Progress', tone: 'bg-ok-soft text-ok border-ok/30' },
-  completed: { label: 'Completed', tone: 'bg-ok text-white border-ok' },
+  clarification: { label: 'Clarification', tone: 'bg-brand-soft text-brand-ink border-brand' },
+  brief_review: { label: 'Brief Review', tone: 'bg-brand-soft text-brand-ink border-brand' },
+  active: { label: 'In Progress', tone: 'bg-sky-soft text-sky-ink border-sky' },
+  completed: { label: 'Completed', tone: 'bg-ok text-ok-ink border-ok-dark' },
   declined: { label: 'Declined', tone: 'bg-bad-soft text-bad border-bad/30' },
 };
 

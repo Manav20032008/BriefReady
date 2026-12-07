@@ -75,7 +75,7 @@ export default function Phase7MessagesTab({
 
       {/* Chat Transcript */}
       <div className="rounded-xl border border-line bg-white shadow-sm overflow-hidden">
-        <div className="border-b border-line bg-[#0F172A] px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-b border-white/10 bg-ink px-4 py-2.5 text-xs text-white/70 flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-white">{project.client_name}</strong> ({LANG_NAME[project.client_lang] || project.client_lang}) ↔{' '}
             <strong className="text-white">{project.freelancer_name || 'Freelancer'}</strong> ({LANG_NAME[project.freelancer_lang] || project.freelancer_lang})

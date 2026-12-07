@@ -8,13 +8,13 @@ function ClarityRing({ score = 0, grade = '' }) {
   const radius = 32;
   const circ = 2 * Math.PI * radius;
   const dash = circ - (Math.max(0, Math.min(100, score)) / 100) * circ;
-  const strokeColor = score >= 78 ? '#0B6E5B' : score >= 48 ? '#2B4FA8' : '#A4262C';
+  const strokeColor = score >= 78 ? '#BCE8D1' : score >= 48 ? '#A8D8F0' : '#A4262C';
 
   return (
     <div className="flex items-center gap-4">
       <div className="relative h-20 w-20 shrink-0">
         <svg viewBox="0 0 80 80" className="h-20 w-20 -rotate-90">
-          <circle cx="40" cy="40" r={radius} fill="none" stroke="#E2E8F0" strokeWidth="7" />
+          <circle cx="40" cy="40" r={radius} fill="none" stroke="#E2DFF5" strokeWidth="7" />
           <circle
             cx="40"
             cy="40"

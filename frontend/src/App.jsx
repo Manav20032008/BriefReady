@@ -16,6 +16,9 @@ import AppShell from './components/AppShell.jsx';
 import FreelancerDashboard from './components/FreelancerDashboard.jsx';
 import ClientDashboard from './components/ClientDashboard.jsx';
 import ProjectWorkspace from './components/workspace/ProjectWorkspace.jsx';
+import SecuritySettings from './components/SecuritySettings.jsx';
+import FreelancerProfileView from './components/FreelancerProfileView.jsx';
+import TalentDirectory from './components/TalentDirectory.jsx';
 import { Tabs } from './components/ui.jsx';
 
 export default function App() {
@@ -44,6 +47,8 @@ function PlatformApp({ onOpenQuickPaste }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [viewerLang, setViewerLang] = useState('en');
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [presetFreelancerId, setPresetFreelancerId] = useState('');
+  const [profileId, setProfileId] = useState('');
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
 
@@ -57,6 +62,19 @@ function PlatformApp({ onOpenQuickPaste }) {
       setError(err.message || 'Could not refresh workspace.');
     }
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const timer = setInterval(() => {
+      api.fetchNotifications()
+        .then((ntfRes) => {
+          setNotifications(ntfRes.notifications || []);
+          setUnreadCount(ntfRes.unread_count || 0);
+        })
+        .catch(() => {});
+    }, 12000);
+    return () => clearInterval(timer);
+  }, [user?.id]);
 
   useEffect(() => {
     const tok = api.getStoredToken();
@@ -188,13 +206,14 @@ function PlatformApp({ onOpenQuickPaste }) {
       activeNav={activeNav}
       onNavigate={(nav) => {
         setActiveNav(nav);
-        if (nav === 'dashboard') {
-          setSelectedProject(null);
-          loadWorkspaceData();
-        }
+        setSelectedProject(null);
+        if (nav === 'profile' && user.role === 'freelancer') setProfileId(user.id);
+        if (nav === 'talent') setProfileId('');
+        if (nav === 'dashboard' || nav === 'projects') loadWorkspaceData();
       }}
       onOpenNewRequest={() => {
         setSelectedProject(null);
+        setProfileId('');
         setActiveNav('dashboard');
         setCreateModalOpen(true);
       }}
@@ -206,7 +225,31 @@ function PlatformApp({ onOpenQuickPaste }) {
         </div>
       )}
 
-      {selectedProject ? (
+      {activeNav === 'security' && !selectedProject ? (
+        <SecuritySettings user={user} onUserUpdated={setUser} />
+      ) : activeNav === 'profile' && user.role === 'freelancer' && !selectedProject ? (
+        <FreelancerProfileView freelancerId={user.id} viewer={user} onUserUpdated={setUser} />
+      ) : activeNav === 'talent' && !selectedProject ? (
+        profileId ? (
+          <div className="space-y-4">
+            <button type="button" onClick={() => setProfileId('')} className="text-sm font-medium text-brand">
+              ← All freelancers
+            </button>
+            <FreelancerProfileView
+              freelancerId={profileId}
+              viewer={user}
+              onHire={(id) => {
+                setPresetFreelancerId(id);
+                setProfileId('');
+                setActiveNav('dashboard');
+                setCreateModalOpen(true);
+              }}
+            />
+          </div>
+        ) : (
+          <TalentDirectory onOpenProfile={(id) => setProfileId(id)} />
+        )
+      ) : selectedProject ? (
         <ProjectWorkspace
           key={selectedProject.id + '-' + initialTab}
           project={selectedProject}
@@ -239,8 +282,14 @@ function PlatformApp({ onOpenQuickPaste }) {
           projects={projects}
           createModalOpen={createModalOpen}
           setCreateModalOpen={setCreateModalOpen}
+          presetFreelancerId={presetFreelancerId}
           onCreateProject={handleCreateProject}
           onOpenProject={handleOpenProject}
+          onOpenTalent={() => {
+            setSelectedProject(null);
+            setProfileId('');
+            setActiveNav('talent');
+          }}
         />
       )}
     </AppShell>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as api from '../../lib/platformApi.js';
 import { STATUS_META, computePhaseStep } from '../../lib/platformHelpers.js';
+import { shouldApplyRemoteProject } from '../../lib/sync.js';
 import {
   IconCheckCircle,
   IconEye,
@@ -15,6 +16,8 @@ import Phase4And5PlanTab from './Phase4And5PlanTab.jsx';
 import Phase6PreviewTab from './Phase6PreviewTab.jsx';
 import Phase7MessagesTab from './Phase7MessagesTab.jsx';
 import Phase9DeliverablesTab from './Phase9DeliverablesTab.jsx';
+import ScopeRiskAlerts from './ScopeRiskAlerts.jsx';
+import ClientRequestEditor from './ClientRequestEditor.jsx';
 
 const WORKFLOW_PHASES = [
   { step: 1, label: 'Request' },
@@ -37,6 +40,35 @@ export default function ProjectWorkspace({
   const [tab, setTab] = useState(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [syncLabel, setSyncLabel] = useState('Live sync on');
+  const projectRef = useRef(project);
+  const onUpdatedRef = useRef(onProjectUpdated);
+  projectRef.current = project;
+  onUpdatedRef.current = onProjectUpdated;
+
+  useEffect(() => {
+    let cancelled = false;
+    async function pull() {
+      const current = projectRef.current;
+      try {
+        const res = await api.fetchProjectDetail(current.id, viewerLang);
+        if (cancelled || !res?.project) return;
+        if (shouldApplyRemoteProject(current, res.project)) {
+          onUpdatedRef.current(res.project);
+          setSyncLabel('Synced just now');
+        } else {
+          setSyncLabel('In sync');
+        }
+      } catch {
+        if (!cancelled) setSyncLabel('Sync paused');
+      }
+    }
+    const timer = setInterval(pull, 8000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [project.id, viewerLang]);
 
   const phaseStep = computePhaseStep(project);
   const st = STATUS_META[project.status] || { label: project.status, tone: 'bg-canvas text-ink' };
@@ -83,6 +115,7 @@ export default function ProjectWorkspace({
               <span>Freelancer: <strong className="text-ink">{project.freelancer_name || 'Pending'}</strong></span>
               {project.budget && <span>Budget: <strong className="text-ink">{project.budget}</strong></span>}
               {project.expected_deadline && <span>Target Deadline: <strong className="text-ink">{project.expected_deadline}</strong></span>}
+              <span className="rounded-full bg-sky-soft px-2 py-0.5 font-medium text-sky-ink">{syncLabel}</span>
             </div>
           </div>
 
@@ -151,6 +184,16 @@ export default function ProjectWorkspace({
           })}
         </ol>
       </div>
+
+      {user.role === 'client' && (
+        <ClientRequestEditor
+          project={project}
+          busy={busy}
+          onSave={(payload) => run(() => api.updateProjectRequest(project.id, payload))}
+        />
+      )}
+
+      <ScopeRiskAlerts project={project} />
 
       {error && (
         <div role="alert" className="rounded-lg border border-bad/40 bg-bad-soft px-4 py-3 text-sm text-bad">

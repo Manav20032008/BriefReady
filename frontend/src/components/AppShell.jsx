@@ -7,7 +7,10 @@ import {
   IconGlobe,
   IconLogOut,
   IconPlus,
+  IconShield,
   IconSparkles,
+  IconUser,
+  IconUsers,
 } from './Icons.jsx';
 
 export default function AppShell({
@@ -31,21 +34,25 @@ export default function AppShell({
       ? [
           { id: 'dashboard', label: 'Dashboard', icon: IconDashboard },
           { id: 'projects', label: 'All Projects', icon: IconFolder },
+          { id: 'profile', label: 'My Profile', icon: IconUser },
+          { id: 'security', label: 'Security', icon: IconShield },
         ]
       : [
           { id: 'dashboard', label: 'Client Portal', icon: IconDashboard },
           { id: 'projects', label: 'My Projects', icon: IconFolder },
+          { id: 'talent', label: 'Find Talent', icon: IconUsers },
+          { id: 'security', label: 'Security', icon: IconShield },
         ];
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
       {/* Dark Navy Sidebar (AppDeck / Eyris style) */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#0F172A] text-slate-200 md:flex">
-        <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-4">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-brand text-sm font-bold text-white">B</span>
+      <aside className="hidden w-64 shrink-0 flex-col bg-ink text-white/80 md:flex">
+        <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-brand text-sm font-bold text-ink">B</span>
           <div>
             <p className="text-base font-semibold leading-tight text-white">BriefReady</p>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-white/60">
               {user.role === 'freelancer' ? 'Freelancer Studio' : 'Client Portal'}
             </p>
           </div>
@@ -61,7 +68,7 @@ export default function AppShell({
                 type="button"
                 onClick={() => onNavigate(item.id)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                  active ? 'bg-brand text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  active ? 'bg-brand font-semibold text-ink shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -74,7 +81,7 @@ export default function AppShell({
             <button
               type="button"
               onClick={onOpenNewRequest}
-              className="mt-2 flex w-full items-center gap-3 rounded-lg border border-brand/50 bg-brand/20 px-3 py-2.5 text-sm font-medium text-white hover:bg-brand/30"
+              className="mt-2 flex w-full items-center gap-3 rounded-lg border border-brand/40 bg-brand/20 px-3 py-2.5 text-sm font-medium text-white hover:bg-brand/30"
             >
               <IconPlus className="h-4 w-4" />
               Create Project
@@ -84,16 +91,16 @@ export default function AppShell({
           <button
             type="button"
             onClick={onOpenQuickPaste}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white"
           >
             <IconSparkles className="h-4 w-4" />
             Quick Paste Analyzer
           </button>
         </nav>
 
-        <div className="border-t border-slate-800 p-4 space-y-3">
+        <div className="border-t border-white/10 p-4 space-y-3">
           <div>
-            <label htmlFor="sidebar-lang" className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <label htmlFor="sidebar-lang" className="flex items-center gap-1.5 text-[11px] font-medium text-white/50">
               <IconGlobe className="h-3.5 w-3.5" />
               Preferred Language
             </label>
@@ -101,7 +108,7 @@ export default function AppShell({
               id="sidebar-lang"
               value={user.preferred_lang}
               onChange={(e) => onChangeLanguage(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-white"
+              className="mt-1 w-full rounded-md border border-white/10 bg-white/10 px-2.5 py-1.5 text-xs text-white"
             >
               {LANGUAGE_OPTIONS.map((l) => (
                 <option key={l.code} value={l.code}>{l.name}</option>
@@ -109,10 +116,10 @@ export default function AppShell({
             </select>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-800/70 p-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-white/10 p-2.5">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-              <p className="truncate text-[11px] capitalize text-slate-400">
+              <p className="truncate text-[11px] capitalize text-white/50">
                 {user.role}{user.company ? ` · ${user.company}` : ''}
               </p>
             </div>
@@ -120,7 +127,7 @@ export default function AppShell({
               type="button"
               onClick={onLogout}
               title="Sign out"
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-700 hover:text-white"
+              className="rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
             >
               <IconLogOut className="h-4 w-4" />
             </button>
@@ -130,7 +137,7 @@ export default function AppShell({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/90 px-4 py-3 shadow-card backdrop-blur sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -139,9 +146,14 @@ export default function AppShell({
             >
               BriefReady
             </button>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${user.role === 'freelancer' ? 'bg-brand-soft text-brand' : 'bg-ok-soft text-ok'}`}>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${user.role === 'freelancer' ? 'bg-brand-soft text-brand-ink' : 'bg-ok text-ok-ink'}`}>
               {user.role} view
             </span>
+            {user.totp_enabled && (
+              <span className="hidden rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok-ink sm:inline">
+                2FA On
+              </span>
+            )}
             <span className="hidden text-xs text-muted sm:inline">
               Signed in as <strong className="text-ink">{user.name}</strong>
             </span>
@@ -181,7 +193,7 @@ export default function AppShell({
                       <button
                         type="button"
                         onClick={() => { onMarkAllRead(); }}
-                        className="text-xs font-medium text-brand hover:underline"
+                        className="text-xs font-medium text-brand-ink hover:underline"
                       >
                         Mark all read
                       </button>

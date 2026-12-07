@@ -3,7 +3,7 @@ import { fetchFreelancers } from '../lib/platformApi.js';
 import { LANGUAGE_OPTIONS, STATUS_META, formatShortDate } from '../lib/platformHelpers.js';
 import { IconCheckCircle, IconEye, IconFileText, IconPlus, IconSparkles } from './Icons.jsx';
 
-export default function ClientDashboard({ user, projects, onOpenProject, onCreateProject, createModalOpen, setCreateModalOpen }) {
+export default function ClientDashboard({ user, projects, onOpenProject, onCreateProject, createModalOpen, setCreateModalOpen, presetFreelancerId, onOpenTalent }) {
   const [freelancers, setFreelancers] = useState([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -21,10 +21,14 @@ export default function ClientDashboard({ user, projects, onOpenProject, onCreat
       .then((res) => {
         const list = res.freelancers || [];
         setFreelancers(list);
-        if (list.length && !freelancerId) setFreelancerId(list[0].id);
+        setFreelancerId((current) => presetFreelancerId || current || list[0]?.id || '');
       })
       .catch(() => {});
-  }, []);
+  }, [presetFreelancerId]);
+
+  useEffect(() => {
+    if (presetFreelancerId) setFreelancerId(presetFreelancerId);
+  }, [presetFreelancerId]);
 
   function handleFiles(e) {
     const files = Array.from(e.target.files || []);
@@ -94,6 +98,16 @@ export default function ClientDashboard({ user, projects, onOpenProject, onCreat
           <p className="text-xs font-medium text-muted">Client Portal · {user.company || user.name}</p>
           <h1 className="text-2xl font-bold tracking-tight">My Projects & Approvals</h1>
         </div>
+        <div className="flex flex-wrap gap-2">
+        {onOpenTalent && (
+          <button
+            type="button"
+            onClick={onOpenTalent}
+            className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:bg-canvas"
+          >
+            Find talent & reviews
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setCreateModalOpen(true)}
@@ -102,6 +116,7 @@ export default function ClientDashboard({ user, projects, onOpenProject, onCreat
           <IconPlus className="h-4 w-4" />
           Create Project
         </button>
+        </div>
       </div>
 
       {/* Pending Approvals Callout */}
@@ -169,7 +184,7 @@ export default function ClientDashboard({ user, projects, onOpenProject, onCreat
                     <span className="font-bold text-ink">{pct}%</span>
                   </div>
                   <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-canvas">
-                    <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-sky transition-all" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
 

@@ -54,7 +54,17 @@ export const loginUser = (email, password) => apiFetch('/api/auth/login', { meth
 export const registerUser = (payload) => apiFetch('/api/auth/register', { method: 'POST', body: payload });
 export const fetchMe = () => apiFetch('/api/auth/me');
 export const updateMe = (payload) => apiFetch('/api/auth/me', { method: 'PATCH', body: payload });
+export const verifyTwoFactorLogin = (challenge_token, code) =>
+  apiFetch('/api/auth/2fa/verify-login', { method: 'POST', body: { challenge_token, code } });
+export const setupTwoFactor = () => apiFetch('/api/auth/2fa/setup', { method: 'POST' });
+export const enableTwoFactor = (code) => apiFetch('/api/auth/2fa/enable', { method: 'POST', body: { code } });
+export const disableTwoFactor = (code) => apiFetch('/api/auth/2fa/disable', { method: 'POST', body: { code } });
 export const fetchFreelancers = () => apiFetch('/api/freelancers');
+export const fetchSavedFreelancers = () => apiFetch('/api/saved-freelancers');
+export const fetchFreelancerProfile = (id) => apiFetch(`/api/freelancers/${id}/profile`);
+export const saveFreelancer = (id) => apiFetch(`/api/freelancers/${id}/save`, { method: 'POST' });
+export const unsaveFreelancer = (id) => apiFetch(`/api/freelancers/${id}/save`, { method: 'DELETE' });
+export const createReview = (payload) => apiFetch('/api/reviews', { method: 'POST', body: payload });
 
 // Notifications
 export const fetchNotifications = () => apiFetch('/api/notifications');
@@ -63,6 +73,7 @@ export const markAllNotificationsRead = () => apiFetch('/api/notifications/read-
 // Projects & Phases 1-3
 export const fetchProjects = () => apiFetch('/api/projects');
 export const createProjectRequest = (payload) => apiFetch('/api/projects', { method: 'POST', body: payload });
+export const updateProjectRequest = (id, payload) => apiFetch(`/api/projects/${id}`, { method: 'PATCH', body: payload });
 export const fetchProjectDetail = (id, lang) => apiFetch(`/api/projects/${id}${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`);
 export const acceptProject = (id) => apiFetch(`/api/projects/${id}/accept`, { method: 'POST' });
 export const declineProject = (id) => apiFetch(`/api/projects/${id}/decline`, { method: 'POST' });

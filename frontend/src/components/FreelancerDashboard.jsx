@@ -54,7 +54,7 @@ export default function FreelancerDashboard({
               type="button"
               onClick={() => setFilter(t.id)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium border ${
-                filter === t.id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted hover:text-ink'
+                filter === t.id ? 'border-brand bg-brand font-semibold text-ink' : 'border-line bg-white text-muted hover:text-ink'
               }`}
             >
               {t.label}
@@ -65,22 +65,22 @@ export default function FreelancerDashboard({
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-card">
           <p className="text-xs font-medium text-muted">Active Projects</p>
-          <p className="mt-2 text-3xl font-bold text-ok">{stats.active}</p>
+          <p className="mt-2 text-3xl font-bold text-ok-ink">{stats.active}</p>
           <p className="mt-1 text-xs text-muted">Execution & milestone tracking</p>
         </div>
-        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-card">
           <p className="text-xs font-medium text-muted">New Project Requests</p>
           <p className="mt-2 text-3xl font-bold text-warn">{stats.requests}</p>
           <p className="mt-1 text-xs text-muted">Require manual acceptance first</p>
         </div>
-        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-card">
           <p className="text-xs font-medium text-muted">Pending Clarifications</p>
-          <p className="mt-2 text-3xl font-bold text-brand">{stats.clarifications}</p>
+          <p className="mt-2 text-3xl font-bold text-brand-ink">{stats.clarifications}</p>
           <p className="mt-1 text-xs text-muted">Q&A and brief sign-offs</p>
         </div>
-        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-card">
           <p className="text-xs font-medium text-muted">Completed Projects</p>
           <p className="mt-2 text-3xl font-bold text-ink">{stats.completed}</p>
           <p className="mt-1 text-xs text-muted">Archived briefs & deliverables</p>
@@ -112,7 +112,7 @@ export default function FreelancerDashboard({
                       Awaiting Acceptance
                     </span>
                     {p.clarity?.score != null && (
-                      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
                         AI Clarity: {p.clarity.score}%
                       </span>
                     )}
@@ -137,7 +137,7 @@ export default function FreelancerDashboard({
                     type="button"
                     disabled={busyId === p.id}
                     onClick={() => onAcceptRequest(p.id)}
-                    className="rounded-md bg-ok px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                    className="rounded-md bg-ok px-3.5 py-2 text-xs font-semibold text-ok-ink hover:bg-ok-dark disabled:opacity-50"
                   >
                     {busyId === p.id ? 'Updating...' : 'Accept Request'}
                   </button>
@@ -160,7 +160,7 @@ export default function FreelancerDashboard({
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <IconFolder className="h-4 w-4 text-brand" />
+            <IconFolder className="h-4 w-4 text-brand-ink" />
             Projects ({visibleProjects.length})
           </h2>
 
@@ -198,13 +198,13 @@ export default function FreelancerDashboard({
                             <span className="font-bold text-ink">{pct}%</span>
                           </div>
                           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas">
-                            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-sky transition-all" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       ) : (
                         <div className="mt-4 flex flex-wrap gap-2 text-xs">
                           {p.clarity?.score != null && (
-                            <span className="rounded bg-brand-soft px-2 py-0.5 font-medium text-brand">
+                            <span className="rounded bg-brand-soft px-2 py-0.5 font-medium text-brand-ink">
                               Clarity {p.clarity.score}%
                             </span>
                           )}
@@ -230,7 +230,7 @@ export default function FreelancerDashboard({
                             onClick={() => onOpenProject(p.id, 'preview')}
                             className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-canvas"
                           >
-                            <IconEye className="h-3.5 w-3.5 text-brand" />
+                            <IconEye className="h-3.5 w-3.5 text-brand-ink" />
                             Preview v{p.latest_preview.version_number}
                           </button>
                         )}
@@ -238,7 +238,7 @@ export default function FreelancerDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenProject(p.id)}
-                        className="inline-flex items-center gap-1 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
+                        className="inline-flex items-center gap-1 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-ink hover:bg-brand-dark"
                       >
                         Open Workspace →
                       </button>
@@ -252,9 +252,9 @@ export default function FreelancerDashboard({
 
         {/* Client List Sidebar Card */}
         <aside className="space-y-4">
-          <div className="rounded-xl border border-line bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-line bg-white p-5 shadow-card">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <IconUsers className="h-4 w-4 text-brand" />
+              <IconUsers className="h-4 w-4 text-brand-ink" />
               Clients ({clients.length})
             </h2>
             <ul className="mt-3 divide-y divide-line">
@@ -277,7 +277,7 @@ export default function FreelancerDashboard({
 
           <div className="rounded-xl border border-line bg-white p-5 shadow-sm">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <IconCheckCircle className="h-4 w-4 text-ok" />
+              <IconCheckCircle className="h-4 w-4 text-ok-ink" />
               BriefReady Principle
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-muted">

@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  body {
+    background-color: #F8F7FF;
+    color: #20233F;
+  }
   :focus-visible {
-    outline: 2px solid #2b4fa8;
+    outline: 2px solid #B9A7F5;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -13,6 +17,30 @@
   }
   textarea {
     font-family: inherit;
+  }
+}
+
+.text-brand { color: #4c36a3; }
+.text-ok { color: #145338; }
+.bg-brand,
+.bg-brand-dark,
+.hover\:bg-brand:hover,
+.hover\:bg-brand-dark:hover,
+.bg-ok,
+.hover\:bg-ok:hover {
+  color: #20233f;
+}
+
+@media print {
+  aside,
+  header,
+  nav,
+  button,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
   }
 }
 

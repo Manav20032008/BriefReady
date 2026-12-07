@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BRIEF_SECTIONS, exportStructuredBriefMarkdown, formatShortDate } from '../../lib/platformHelpers.js';
+import { openBriefPrint } from '../../lib/printBrief.js';
 import { CopyButton } from '../ui.jsx';
 import { IconCheckCircle, IconFileText, IconGitBranch, IconSparkles } from '../Icons.jsx';
 
@@ -101,6 +102,15 @@ export default function Phase3BriefTab({
               label="Copy Markdown"
               className="!py-1.5 !text-xs"
             />
+          )}
+          {activeBrief && (
+            <button
+              type="button"
+              onClick={() => openBriefPrint(project, activeBrief)}
+              className="rounded-md border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:bg-canvas"
+            >
+              Print / Save PDF
+            </button>
           )}
         </div>
       </div>

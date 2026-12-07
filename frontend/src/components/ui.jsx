@@ -28,7 +28,7 @@ export function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied', class
       type="button"
       onClick={copy}
       disabled={disabled}
-      className={`inline-flex items-center justify-center rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center rounded-md bg-brand px-3 py-2 text-sm font-semibold text-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       <span aria-live="polite">{done ? copiedLabel : label}</span>
     </button>
@@ -48,12 +48,12 @@ export function Tabs({ tabs, active, onChange }) {
           type="button"
           onClick={() => onChange(t.id)}
           className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium ${
-            active === t.id ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'
+            active === t.id ? 'border-brand text-brand-ink' : 'border-transparent text-muted hover:text-ink'
           }`}
         >
           {t.label}
           {t.count != null && (
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${active === t.id ? 'bg-brand-soft text-brand' : 'bg-line/60 text-muted'}`}>
+            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${active === t.id ? 'bg-brand-soft text-brand-ink' : 'bg-line/60 text-muted'}`}>
               {t.count}
             </span>
           )}
@@ -64,10 +64,10 @@ export function Tabs({ tabs, active, onChange }) {
 }
 
 const TONES = {
-  info: 'border-brand/30 bg-brand-soft text-ink',
+  info: 'border-brand bg-brand-soft text-ink',
   warn: 'border-warn/30 bg-warn-soft text-ink',
   bad: 'border-bad/30 bg-bad-soft text-ink',
-  ok: 'border-ok/30 bg-ok-soft text-ink',
+  ok: 'border-ok bg-ok-soft text-ink',
 };
 
 export function Banner({ tone = 'info', title, children }) {
@@ -82,7 +82,7 @@ export function Banner({ tone = 'info', title, children }) {
 export const PRIORITY_STYLE = {
   high: 'bg-bad-soft text-bad',
   medium: 'bg-warn-soft text-warn',
-  low: 'bg-brand-soft text-brand',
+  low: 'bg-brand-soft text-brand-ink',
 };
 
 export function PriorityBadge({ priority }) {
