@@ -1,15 +1,5 @@
 import React from 'react';
-import { Banner, SectionTitle } from './ui.jsx';
-
-const REASONS = {
-  no_api_key: 'No AI key is configured, so the built-in rule-based analyzer ran.',
-  forced: 'The AI step is switched off, so the built-in rule-based analyzer ran.',
-  timeout: 'The AI service timed out, so the built-in rule-based analyzer ran.',
-  rate_limited: 'The AI service is rate-limited right now, so the built-in rule-based analyzer ran.',
-  network: 'The AI service could not be reached, so the built-in rule-based analyzer ran.',
-  quote_violation: 'The AI answer failed the exact-quote check twice, so the built-in rule-based analyzer ran.',
-  schema_invalid: 'The AI answer did not match the required format twice, so the built-in rule-based analyzer ran.',
-};
+import { SectionTitle } from './ui.jsx';
 
 const CATEGORY = { deliverable: 'Deliverable', feature: 'Feature', constraint: 'Constraint', date: 'Date', responsibility: 'Responsibility' };
 
@@ -19,34 +9,16 @@ const STATUS = {
   unclear: { icon: '!', label: 'Check', cls: 'bg-warn-soft text-warn' },
 };
 
-function SourceBanner({ meta }) {
-  if (meta.source === 'ai') {
-    return (
-      <Banner tone="ok" title="AI analysis, every quote verified">
-        Each confirmed and unclear item below was matched word-for-word against the client's message.
-        {meta.retries > 0 && ' (The first AI answer was rejected and corrected once.)'}
-      </Banner>
-    );
-  }
-  return (
-    <Banner tone="warn" title="Offline rule-based analysis">
-      {REASONS[meta.fallback_reason] || 'The built-in rule-based analyzer ran.'} Results are more conservative but follow the same evidence rules.
-    </Banner>
-  );
-}
-
 function rowCls(active) {
   return `cursor-pointer align-top hover:bg-canvas ${active ? 'bg-brand-soft' : ''}`;
 }
 
 export default function AuditPanel({ analysis, focusedId, onFocus }) {
-  const { confirmed, unclear, missing, dimensions, meta } = analysis;
+  const { confirmed, unclear, missing, dimensions } = analysis;
   const extraMissing = missing.filter((m) => !m.dimension || m.dimension === 'other');
 
   return (
     <div className="space-y-8 py-5">
-      <SourceBanner meta={meta} />
-
       <section aria-labelledby="h-confirmed">
         <SectionTitle count={confirmed.length} hint="Click a row to find it in the message">
           <span id="h-confirmed">Confirmed</span>

@@ -1,6 +1,6 @@
 """Modular AI service layer for BriefReady's full project lifecycle.
 
-Supports Gemini structured JSON outputs when an LLM client is configured, and
+Supports Groq structured JSON outputs when an LLM client is configured, and
 deterministic, evidence-grounded fallbacks when running offline or when the LLM
 is unavailable. Never fabricates unconfirmed requirements as facts.
 """
@@ -273,7 +273,6 @@ def _deterministic_brief(
     for q in unanswered_qa:
         pending_lines.append(f"- [Open Question] {q['question']}")
     if not unanswered_qa and qa_notes:
-        # Check remaining unclear terms not addressed
         for u in unclear[:3]:
             pending_lines.append(f"- [Clarify term \"{u['term']}\"] {u['issue']}")
     elif unclear:
@@ -308,7 +307,7 @@ def generate_structured_brief(
     client_lang: str = "en",
     llm: Any = None,
 ) -> dict[str, Any]:
-    """Generate the 8-section Project Brief via Gemini if available, else deterministic builder."""
+    """Generate the 8-section Project Brief via Groq if available, else deterministic builder."""
     if llm is not None and hasattr(llm, "generate_structured"):
         prompt = json.dumps(
             {
@@ -654,7 +653,6 @@ def translate_message(
         except (LLMError, Exception):
             pass
 
-    # Deterministic offline fallback translator (phrase replacement + language label if partial)
     pairs = _OFFLINE_PHRASES.get((src, tgt), [])
     out = clean
     replaced = 0
@@ -708,8 +706,11 @@ def _deterministic_change_analysis(request_text: str, brief_sections: dict[str, 
     func = brief_sections.get("functional_requirements") or "Original functional scope in approved brief."
     deliv = brief_sections.get("deliverables") or "Original deliverables in approved brief."
 
-    # Find relevant lines in original brief
-    keywords = [w for w in re.findall(r"[a-zA-Z]{4,}", req_low) if w not in {"want", "need", "also", "more", "with", "that", "this", "please", "could", "would", "pages", "page"}]
+    keywords = [
+        w
+        for w in re.findall(r"[a-zA-Z]{4,}", req_low)
+        if w not in {"want", "need", "also", "more", "with", "that", "this", "please", "could", "would", "pages", "page"}
+    ]
     matched_lines = [
         line.strip("- ").strip()
         for line in (func + "\n" + deliv).splitlines()
@@ -717,7 +718,6 @@ def _deterministic_change_analysis(request_text: str, brief_sections: dict[str, 
     ]
     original_req = "; ".join(matched_lines[:3]) if matched_lines else f"Not included in approved scope for {project_title}."
 
-    # Estimate scope delta
     pages_m = re.search(r"(\d+)\s*(?:extra|more|additional|new)?\s*(?:pages?|screens?|views?)", req_low)
     extra_pages = int(pages_m.group(1)) if pages_m else 0
     has_payment = any(k in req_low for k in ("payment", "stripe", "razorpay", "subscription", "billing", "wallet"))

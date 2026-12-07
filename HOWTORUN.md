@@ -1,7 +1,7 @@
 # How to run BriefReady
 
 Two processes: a **FastAPI** backend (port 8000) and a **React + Vite** frontend (port 5173).
-The backend works **without any API key** (rule-based mode); add a Gemini key to turn on the AI mode.
+The backend works **without any API key** (rule-based mode); add a Groq key to turn on the AI mode.
 
 ## 0. Prerequisites
 
@@ -37,12 +37,12 @@ curl -X POST http://localhost:8000/analyze \
 
 Interactive API docs: <http://localhost:8000/docs>
 
-### Turn on the AI (Gemini) mode
+### Turn on the AI (Groq) mode
 
 1. Create a key at <https://aistudio.google.com/apikey>.
-2. Put it in `backend/.env`: `GEMINI_API_KEY=your-key`.
+2. Put it in `backend/.env`: `GROQ_API_KEY=your-key`.
 3. Restart uvicorn, then `GET /health` should show `"ai_enabled": true`.
-4. If you get `fallback_reason: "http_404"`, the model id is out of date: set `GEMINI_MODEL` to the current Flash model name shown in Google AI Studio.
+4. If you get `fallback_reason: "http_404"`, the model id is out of date: set `GROQ_MODEL` to the current Flash model name shown in Google AI Studio.
 
 Every response has `meta.source` (`ai` or `fallback`) and `meta.fallback_reason`, so you can always see which engine answered.
 
@@ -66,7 +66,7 @@ Open <http://localhost:5173>, click one of the example chips, then **Analyze mes
 pytest -q                          # unit + pipeline + API tests
 python -m unittest tests.test_core # same core tests with zero dependencies
 python -m eval.run_eval -v         # gold-set benchmark, offline analyzer
-python -m eval.run_eval --mode ai  # same benchmark against real Gemini (needs key)
+python -m eval.run_eval --mode ai  # same benchmark against real Groq (needs key)
 python -m eval.run_eval --mode ai --repeat 3   # run-to-run consistency check
 
 # frontend (from frontend/)
@@ -80,9 +80,9 @@ The eval exits non-zero if missing-dimension recall is below 85% or any false-co
 
 | What to simulate | How | Expected |
 |---|---|---|
-| No AI at all | empty `GEMINI_API_KEY` | `meta.source = "fallback"`, reason `no_api_key` |
+| No AI at all | empty `GROQ_API_KEY` | `meta.source = "fallback"`, reason `no_api_key` |
 | Force the fallback | `FORCE_FALLBACK=true` | reason `forced` |
-| Bad key / wrong model | wrong `GEMINI_API_KEY` or `GEMINI_MODEL` | reason `http_400/403/404`, UI shows the offline banner |
+| Bad key / wrong model | wrong `GROQ_API_KEY` or `GROQ_MODEL` | reason `http_400/403/404`, UI shows the offline banner |
 | Timeout | `LLM_TIMEOUT_SECONDS=1` | reason `timeout` |
 | Rate limit | `RATE_LIMIT_PER_MINUTE=2`, send 3 requests | HTTP 429 with `Retry-After` |
 | Bad model output | covered by `tests/test_core.py` (fake LLM) | retry once, then fallback |
@@ -91,7 +91,7 @@ The eval exits non-zero if missing-dimension recall is below 85% or any false-co
 
 **API on Render** (free tier)
 1. Push the repo to GitHub, then Render > New > Blueprint > pick the repo (it reads `render.yaml`).
-2. In the dashboard set `GEMINI_API_KEY` and `FRONTEND_ORIGINS` (your Vercel URL, no trailing slash).
+2. In the dashboard set `GROQ_API_KEY` and `FRONTEND_ORIGINS` (your Vercel URL, no trailing slash).
 3. Verify `https://<service>.onrender.com/health`.
 
 **UI on Vercel**

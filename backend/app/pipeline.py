@@ -10,7 +10,7 @@ from typing import Any
 from . import fallback
 from .config import Settings
 from .lexicon import DIMENSION_BY_ID, DIMENSION_IDS, PRIORITY_RANK
-from .llm import GeminiClient, LLMClient, LLMError
+from .llm import GroqClient, LLMClient, LLMError
 from .prompts import user_prompt
 from .questions import build_questions, strip_private
 from .textutil import sanitize
@@ -35,7 +35,7 @@ def check_input(text: str, settings: Settings) -> str:
 def build_llm(settings: Settings) -> LLMClient | None:
     if not settings.ai_enabled:
         return None
-    return GeminiClient(settings.gemini_api_key, settings.gemini_model, settings.llm_timeout_seconds)
+    return GroqClient(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds)
 
 
 # ------------------------------------------------------------------ merging
@@ -47,7 +47,7 @@ def _merge_unclear(ai_unclear: list[dict[str, Any]], det_unclear: list[dict[str,
         if u["term"].strip().lower() not in seen:
             seen.add(u["term"].strip().lower())
             merged.append(u)
-    merged.sort(key=lambda u: u["_span"][0])
+    merged.sort(key=lambda u: u["_span"][0] if u.get("_span") else 10**9)
     return merged
 
 
@@ -178,7 +178,7 @@ def analyze_text(text: str, settings: Settings, llm: LLMClient | None = None) ->
                 missing_ids = [m["dimension"] for m in missing if m["dimension"] in DIMENSION_IDS]
                 unclear = _merge_unclear(verified["unclear"], fb["unclear"])
                 questions = _merge_questions(verified["questions"], missing_ids, unclear, settings.max_questions)
-                meta = {"model": settings.gemini_model, "retries": attempt, "fallback_reason": None, "warnings": warnings}
+                meta = {"model": settings.groq_model, "retries": attempt, "fallback_reason": None, "warnings": warnings}
                 return _finish(
                     source="ai", text=text, confirmed=verified["confirmed"], unclear=unclear,
                     missing=missing, dims=dims, questions=questions, meta=meta, started=started,

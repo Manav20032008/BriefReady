@@ -30,7 +30,7 @@ Browser (React + Tailwind, drafts in localStorage)
         ▼
 FastAPI (stateless, no database)
   1. sanitize + length checks + per-IP rate limit
-  2. Gemini Flash, JSON-schema mode, temperature 0
+  2. Groq Flash, JSON-schema mode, temperature 0
   3. structural validation  →  verbatim-quote verification
   4. any violation: retry ONCE with the reasons fed back
   5. still invalid / timeout / rate-limited / no key  →  rule-based fallback
@@ -46,7 +46,7 @@ Details, diagrams and the API contract: [`docs/WORKFLOW_AND_ARCHITECTURE.md`](do
 |---|---|
 | Frontend | React 18, Vite, Tailwind CSS 3 |
 | Backend | FastAPI, Pydantic v2, Uvicorn (Python 3.10+) |
-| AI | Google Gemini Flash via REST, structured JSON output |
+| AI | Google Groq Flash via REST, structured JSON output |
 | Fallback | Python regex and keyword heuristics (stdlib only) |
 | Storage | Browser `localStorage` only; no server-side database |
 | Deploy | Vercel (UI) + Render (API) |
@@ -78,7 +78,7 @@ briefready/
 │   ├── app/
 │   │   ├── main.py        FastAPI app, CORS, rate limit, headers
 │   │   ├── pipeline.py    LLM → validate → verify → retry → fallback → merge
-│   │   ├── llm.py         Gemini REST client (stdlib urllib)
+│   │   ├── llm.py         Groq REST client (stdlib urllib)
 │   │   ├── prompts.py     anti-inference system prompt, few-shots, response schema
 │   │   ├── verifier.py    structural validation + verbatim-quote rules
 │   │   ├── fallback.py    deterministic extractor + 7-dimension audit
@@ -119,7 +119,7 @@ Offline analyzer, current starter set: missing-dimension recall 100%, false-conf
 - No accounts, no cookies, no analytics, **no database**. Drafts live in browser `localStorage` and can be deleted from the UI.
 - The server never logs message content, only length, latency and source.
 - Pasted text is rendered as plain text by React (no `dangerouslySetInnerHTML`), and sent to the model as delimited *data* with an explicit instruction to ignore embedded commands.
-- The message is sent to the Gemini API over HTTPS; free-tier usage may be logged by Google (see `docs/AI_DISCLOSURE.md`). Users are told not to paste credentials or sensitive personal data.
+- The message is sent to the Groq API over HTTPS; free-tier usage may be logged by Google (see `docs/AI_DISCLOSURE.md`). Users are told not to paste credentials or sensitive personal data.
 - Every classification needs human review before anything is copied or sent.
 
 ## Known limitations

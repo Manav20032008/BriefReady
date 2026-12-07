@@ -30,7 +30,7 @@ sequenceDiagram
     actor F as Freelancer
     participant UI as React UI
     participant API as FastAPI /analyze
-    participant G as Gemini Flash
+    participant G as Groq
     participant R as Rule engine
     F->>UI: Paste client message
     UI->>API: POST {text}
@@ -68,12 +68,12 @@ flowchart LR
     A -- "HTTPS POST /analyze" --> C
     subgraph "Render: FastAPI (stateless)"
       C[Input checks + rate limit] --> D[Pipeline]
-      D --> E[Gemini client]
+      D --> E[Groq client]
       D --> F[Verifier]
       D --> G[Rule-based fallback + lexicon]
       D --> H[Question builder]
     end
-    E -- HTTPS --> I[(Gemini API)]
+    E -- HTTPS --> I[(Groq API)]
 ```
 
 ### Technology choices
@@ -82,12 +82,12 @@ flowchart LR
 |---|---|---|
 | Frontend | React + Tailwind (Vite) | Components fit the side-by-side quote table, highlighter and inline editor; fast iteration |
 | Backend | FastAPI (Python) | One stateless endpoint; prompt orchestration, Pydantic validation and the rule engine all in one language |
-| AI | Gemini Flash, `responseSchema` JSON mode, `temperature: 0` | Low latency and cost; schema-enforced structure; deterministic-ish output |
+| AI | Groq , `responseSchema` JSON mode, `temperature: 0` | Low latency and cost; schema-enforced structure; deterministic-ish output |
 | Fallback | Python regex + keyword heuristics | Works with no network or key; same evidence rules |
 | Storage | Browser `localStorage` | Zero server-side retention of client messages |
 | Deploy | Vercel (UI) + Render (API) | Free tiers, HTTPS, deploy-on-push |
 
-The Gemini client uses plain REST through Python's standard library, so the only runtime dependencies are FastAPI, Uvicorn, Pydantic and python-dotenv.
+The Groq client uses plain REST through Python's standard library, so the only runtime dependencies are FastAPI, Uvicorn, Pydantic and python-dotenv.
 
 ## 4. The analysis pipeline
 
@@ -95,7 +95,7 @@ The Gemini client uses plain REST through Python's standard library, so the only
 
 1. **Sanitise and bound.** Strip control characters, enforce 8 to 6,000 characters (HTTP 422 otherwise).
 2. **Choose engine.** No key, `FORCE_FALLBACK=true` → fallback immediately.
-3. **Call Gemini** with the anti-inference system prompt, two few-shot examples, and the message wrapped in delimiters, with the response schema attached.
+3. **Call Groq** with the anti-inference system prompt, two few-shot examples, and the message wrapped in delimiters, with the response schema attached.
 4. **Validate structure** (`verifier.validate_structure`): required arrays, enum values, non-empty strings.
 5. **Verify evidence** (`verifier.verify_quotes`):
    - every `confirmed` and `unclear` quote must be found in the message (tolerant only of case, whitespace runs and curly vs straight apostrophes);
@@ -290,7 +290,7 @@ Accessibility: semantic landmarks and tab roles, visible focus rings, status nev
 
 | Layer | What | How to run |
 |---|---|---|
-| Unit | extraction, verifier rules, question ranking, rate limiter, Gemini response parsing | `pytest` or `python -m unittest tests.test_core` |
+| Unit | extraction, verifier rules, question ranking, rate limiter, Groq response parsing | `pytest` or `python -m unittest tests.test_core` |
 | Pipeline | happy path, retry-then-success, double failure, timeouts/429, provider exceptions, prompt injection, input limits (scripted fake LLM) | same |
 | API | contract, validation errors, 429, headers | `pytest` (needs FastAPI + httpx) |
 | Frontend logic | brief building/editing/export, chat formatting, highlight segmentation, storage edge cases | `npm test` |

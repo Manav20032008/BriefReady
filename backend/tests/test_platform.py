@@ -4,6 +4,34 @@ import unittest
 from app import ai_service, auth
 from app.config import Settings
 from app.database import Database
+from app.llm import LLMError
+
+
+class _StubGroqStructuredLLM:
+    def __init__(self, *, fail: bool = False):
+        self.fail = fail
+
+    def generate_structured(self, system_prompt: str, user_prompt: str, response_schema: dict, max_tokens: int = 2048):
+        if self.fail:
+            raise LLMError("rate_limited", "Groq rate limit reached")
+        if "pending_decisions" in response_schema.get("properties", {}):
+            return {
+                "project_overview": "Acme Shop e-commerce storefront.",
+                "objectives": "- Deliver storefront with cart, checkout, and order tracking.",
+                "functional_requirements": "- User registration, product catalog, cart, checkout, order tracking.",
+                "technical_requirements": "- Stripe payment gateway and admin panel.",
+                "ui_ux_requirements": "- Responsive web layout.",
+                "deliverables": "- Web storefront and admin dashboard.",
+                "constraints": "- Budget: $2,500; Deadline: 30 March 2027.",
+                "pending_decisions": "None.",
+            }
+        return {
+            "original_requirement": "Core storefront pages.",
+            "new_requirement": "Add 2 extra pages for Loyalty and Blog.",
+            "what_changed": "Adds Loyalty and Blog pages.",
+            "additional_work": "Build Loyalty and Blog screens and QA.",
+            "timeline_impact": "+3 business days.",
+        }
 
 
 class AuthUnitTests(unittest.TestCase):
@@ -22,10 +50,20 @@ class AuthUnitTests(unittest.TestCase):
 
 class PlatformLifecycleTests(unittest.TestCase):
     def setUp(self):
-        self.db = Database(":memory:", seed_demo=False, settings=Settings(gemini_api_key="", database_path=":memory:", seed_demo_data=False))
-        self.freelancer = self.db.create_user(name="Dev", email="dev@example.com", password="pw1", role="freelancer", preferred_lang="hi")
-        self.client1 = self.db.create_user(name="Alice", email="alice@example.com", password="pw2", role="client", preferred_lang="en")
-        self.client2 = self.db.create_user(name="Bob", email="bob@example.com", password="pw3", role="client", preferred_lang="es")
+        self.db = Database(
+            ":memory:",
+            seed_demo=False,
+            settings=Settings(groq_api_key="", database_path=":memory:", seed_demo_data=False),
+        )
+        self.freelancer = self.db.create_user(
+            name="Dev", email="dev@example.com", password="pw1", role="freelancer", preferred_lang="hi"
+        )
+        self.client1 = self.db.create_user(
+            name="Alice", email="alice@example.com", password="pw2", role="client", preferred_lang="en"
+        )
+        self.client2 = self.db.create_user(
+            name="Bob", email="bob@example.com", password="pw3", role="client", preferred_lang="es"
+        )
 
     def test_full_nine_phase_workflow(self):
         # Phase 2: Client submits e-commerce project request -> must NOT auto-activate
@@ -113,7 +151,9 @@ class PlatformLifecycleTests(unittest.TestCase):
         self.assertIn("नमस्ते", msgs_for_freelancer[0]["translated_text"])
 
         # Phase 8: Scope Change Impact Detector & Brief Versioning
-        proj = self.db.submit_change_request(proj["id"], self.client1["id"], "Add 2 extra pages for Loyalty and Blog")
+        proj = self.db.submit_change_request(
+            proj["id"], self.client1["id"], "Add 2 extra pages for Loyalty and Blog"
+        )
         chg = proj["change_requests"][0]
         self.assertIn("business days", chg["timeline_impact"])
         proj = self.db.respond_change_request(proj["id"], chg["id"], "freelancer_accepted")
@@ -145,10 +185,54 @@ class PlatformLifecycleTests(unittest.TestCase):
         ]
         self.assertEqual(ai_service.calculate_progress(weighted)["percent"], 75)
 
+    def test_ai_brief_and_scope_change_with_groq_mock(self):
+        proj = self.db.create_project_request(
+            title="Acme Shop",
+            description="E-commerce storefront with cart and checkout.",
+            client_id=self.client1["id"],
+            freelancer_id=self.freelancer["id"],
+            expected_deadline="30 March 2027",
+            budget="$2,500",
+            client_lang="en",
+        )
+        stub = _StubGroqStructuredLLM()
+        brief_res = ai_service.generate_structured_brief(
+            title=proj["title"],
+            description=proj["description"],
+            analysis=proj["analysis"],
+            qa_list=[],
+            budget=proj["budget"],
+            deadline=proj["expected_deadline"],
+            client_lang="en",
+            llm=stub,
+        )
+        self.assertEqual(brief_res["source"], "ai")
+        self.assertEqual(len(brief_res["sections"]), 8)
+
+        chg_res = ai_service.analyze_change_request(
+            request_text="Add 2 extra pages for Loyalty and Blog",
+            brief_sections=brief_res["sections"],
+            project_title=proj["title"],
+            llm=stub,
+        )
+        self.assertEqual(chg_res["source"], "ai")
+
+        fallback_chg = ai_service.analyze_change_request(
+            request_text="Add 2 extra pages for Loyalty and Blog",
+            brief_sections=brief_res["sections"],
+            project_title=proj["title"],
+            llm=_StubGroqStructuredLLM(fail=True),
+        )
+        self.assertEqual(fallback_chg["source"], "fallback")
+
 
 class SecurityProfileReviewTests(unittest.TestCase):
     def setUp(self):
-        self.db = Database(":memory:", seed_demo=False, settings=Settings(gemini_api_key="", database_path=":memory:", seed_demo_data=False))
+        self.db = Database(
+            ":memory:",
+            seed_demo=False,
+            settings=Settings(groq_api_key="", database_path=":memory:", seed_demo_data=False),
+        )
         self.freelancer = self.db.create_user(name="Dev", email="dev@example.com", password="pw1", role="freelancer")
         self.client = self.db.create_user(name="Ada", email="ada@example.com", password="pw2", role="client")
         self.stranger = self.db.create_user(name="Eve", email="eve@example.com", password="pw3", role="client")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,7 +10,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import __version__
 from .config import Settings, load_settings
 from .database import Database
-from .llm import LLMClient
 from .pipeline import InputError, analyze_text, build_llm
 from .ratelimit import SlidingWindowLimiter
 from .routes import build_platform_router
@@ -26,7 +26,7 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def create_app(settings: Settings | None = None, llm: LLMClient | None = None, db: Database | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, llm: Any = None, db: Database | None = None) -> FastAPI:
     settings = settings or load_settings()
     llm = llm if llm is not None else build_llm(settings)
     db = db if db is not None else Database(settings.database_path, seed_demo=settings.seed_demo_data, settings=settings)
@@ -56,23 +56,39 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None, d
     def rate_limit(request: Request) -> None:
         ok, retry = limiter.check(client_ip(request))
         if not ok:
-            raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment.", headers={"Retry-After": str(retry)})
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests. Please wait a moment.",
+                headers={"Retry-After": str(retry)},
+            )
 
     @app.get("/health")
-    def health() -> dict:
-        return {"status": "ok", "version": __version__, "ai_enabled": llm is not None, "model": settings.gemini_model if llm else None}
+    def health() -> dict[str, Any]:
+        active_ai = bool(settings.ai_enabled and llm is not None)
+        return {
+            "status": "ok",
+            "version": __version__,
+            "ai_enabled": active_ai,
+            "model": settings.groq_model if active_ai else None,
+        }
 
     @app.post("/analyze", response_model=AnalyzeResponse, dependencies=[Depends(rate_limit)])
-    def analyze(body: AnalyzeRequest) -> dict:
-        # Sync endpoint -> runs in FastAPI's threadpool, so the blocking Gemini call does not stall the loop.
+    def analyze(body: AnalyzeRequest) -> dict[str, Any]:
+        # Sync endpoint -> runs in FastAPI's threadpool, so the blocking Groq call does not stall the loop.
         try:
             result = analyze_text(body.text, settings, llm)
         except InputError as e:
             raise HTTPException(status_code=422, detail=str(e)) from None
         m = result["meta"]
         # Privacy: log metadata only, never the client's message.
-        log.info("analyze source=%s reason=%s retries=%s chars=%s latency_ms=%s",
-                 m["source"], m["fallback_reason"], m["retries"], m["chars"], m["latency_ms"])
+        log.info(
+            "analyze source=%s reason=%s retries=%s chars=%s latency_ms=%s",
+            m["source"],
+            m["fallback_reason"],
+            m["retries"],
+            m["chars"],
+            m["latency_ms"],
+        )
         return result
 
     app.include_router(build_platform_router(db, settings, llm))

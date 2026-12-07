@@ -2,9 +2,9 @@
 """Gold-standard benchmark for BriefReady.
 
 Usage (from backend/):
-    python -m eval.run_eval                 # offline rule-based analyzer (no key needed)
-    python -m eval.run_eval --mode ai       # real Gemini (needs GEMINI_API_KEY)
-    python -m eval.run_eval --mode ai --repeat 3   # consistency check across runs
+    python -m eval.run_eval                         # offline rule-based analyzer (no key needed)
+    python -m eval.run_eval --mode ai --delay 18    # real Groq paced for free-tier TPM limits
+    python -m eval.run_eval --mode ai --repeat 3    # consistency check across runs
     python -m eval.run_eval --json out.json
 
 Metrics (targets come from the Round 1 plan):
@@ -19,7 +19,9 @@ import argparse
 import json
 import re
 import sys
+import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -35,6 +37,22 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip().lower())
 
 
+def _serialize_violations(bad: Any) -> list[Any]:
+    if not bad:
+        return []
+    out: list[Any] = []
+    for item in bad:
+        if isinstance(item, (str, int, float, bool)) or item is None:
+            out.append(item)
+        elif isinstance(item, dict):
+            out.append({str(k): v for k, v in item.items()})
+        elif isinstance(item, (tuple, list)):
+            out.append(list(item))
+        else:
+            out.append(str(item))
+    return out
+
+
 def score_case(case: dict, out: dict) -> dict:
     text = case["text"]
     detected_missing = {m["dimension"] for m in out["missing"] if m.get("dimension")}
@@ -44,10 +62,11 @@ def score_case(case: dict, out: dict) -> dict:
     vague_hits = [v for v in case["expected_vague"] if norm(v) in unclear_terms]
     confirmed_quotes = " | ".join(norm(c["quote"]) for c in out["confirmed"])
     deliv_hits = [d for d in case["expected_deliverables"] if norm(d) in confirmed_quotes]
-    bad = find_confirmed_violations(out["confirmed"], text)
+    bad = _serialize_violations(find_confirmed_violations(out["confirmed"], text))
     return {
         "id": case["id"],
         "source": out["meta"]["source"],
+        "fallback_reason": out["meta"].get("fallback_reason"),
         "missing_expected": len(exp_missing),
         "missing_hit": len(hit_missing),
         "missing_overflag": sorted(detected_missing - exp_missing),
@@ -74,26 +93,45 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["fallback", "ai"], default="fallback")
     ap.add_argument("--repeat", type=int, default=1, help="runs per case (consistency check)")
+    ap.add_argument("--delay", type=float, default=0.0, help="seconds to sleep between AI calls (avoids free-tier TPM limits)")
     ap.add_argument("--json", help="write per-case results to this path")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
 
+    if args.repeat < 1:
+        print("--repeat must be >= 1", file=sys.stderr)
+        return 2
+
     settings = load_settings()
     llm = None
     if args.mode == "ai":
-        if not settings.gemini_api_key:
-            print("GEMINI_API_KEY is not set; cannot run --mode ai", file=sys.stderr)
+        if not settings.groq_api_key:
+            print("GROQ_API_KEY is not set; cannot run --mode ai", file=sys.stderr)
+            return 2
+        if settings.force_fallback or not settings.ai_enabled:
+            print("AI is disabled (check FORCE_FALLBACK); cannot run --mode ai", file=sys.stderr)
             return 2
         llm = build_llm(settings)
 
     cases = json.loads(GOLD.read_text(encoding="utf-8"))
     rows, unstable = [], []
+    call_idx = 0
     for case in cases:
         signatures = set()
         for _ in range(args.repeat):
+            if args.mode == "ai" and args.delay > 0 and call_idx > 0:
+                time.sleep(args.delay)
+            call_idx += 1
             out = analyze_text(case["text"], settings, llm)
             row = score_case(case, out)
-            signatures.add(json.dumps([sorted(m["dimension"] or "" for m in out["missing"]), sorted(c["quote"] for c in out["confirmed"])]))
+            signatures.add(
+                json.dumps(
+                    [
+                        sorted(m["dimension"] or "" for m in out["missing"]),
+                        sorted(c["quote"] for c in out["confirmed"]),
+                    ]
+                )
+            )
         rows.append(row)
         if len(signatures) > 1:
             unstable.append(case["id"])
@@ -108,14 +146,19 @@ def main() -> int:
     print(f"{'id':5} {'src':8} {'missing':>9} {'vague':>7} {'deliv':>7} {'false-conf':>10} {'Qs':>3}  notes")
     for r in rows:
         notes = []
+        if r["fallback_reason"] and args.mode == "ai":
+            notes.append(f"fb:{r['fallback_reason']}")
         if r["missing_missed"]:
             notes.append("missed:" + ",".join(r["missing_missed"]))
         if r["vague_missed"]:
             notes.append("vague-missed:" + ",".join(r["vague_missed"]))
         if r["deliv_missed"]:
             notes.append("deliv-missed:" + ",".join(r["deliv_missed"]))
-        print(f"{r['id']:5} {r['source']:8} {r['missing_hit']:>4}/{r['missing_expected']:<4} {r['vague_hit']:>3}/{r['vague_expected']:<3} "
-              f"{r['deliv_hit']:>3}/{r['deliv_expected']:<3} {len(r['false_confirmed']):>10} {r['questions']:>3}  {'; '.join(notes)}")
+        print(
+            f"{r['id']:5} {r['source']:8} {r['missing_hit']:>4}/{r['missing_expected']:<4} "
+            f"{r['vague_hit']:>3}/{r['vague_expected']:<3} {r['deliv_hit']:>3}/{r['deliv_expected']:<3} "
+            f"{len(r['false_confirmed']):>10} {r['questions']:>3}  {'; '.join(notes)}"
+        )
         if args.verbose and r["missing_overflag"]:
             print(f"      over-flagged: {', '.join(r['missing_overflag'])}")
     print("-" * 78)

@@ -1,4 +1,4 @@
-"""Anti-inference system prompt, few-shot examples and the Gemini response schema."""
+"""Anti-inference system prompt, few-shot examples and the Groq response schema."""
 from __future__ import annotations
 
 import json
@@ -108,7 +108,7 @@ def _s(desc: str | None = None) -> dict:
     return d
 
 
-# Gemini "responseSchema" (OpenAPI subset). Mirrors the locked contract.
+# JSON schema specification passed into the system prompt for Groq JSON-object mode.
 RESPONSE_SCHEMA: dict = {
     "type": "OBJECT",
     "properties": {
