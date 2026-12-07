@@ -37,3 +37,5 @@ def locate(quote: str, text: str) -> tuple[int, int] | None:
 def clip(s: str, n: int) -> str:
     s = s.strip()
     return s if len(s) <= n else s[: n - 1].rstrip() + "\u2026"
+
+

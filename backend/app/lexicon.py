@@ -296,3 +296,5 @@ RESPONSIBILITY_PATTERN = _c(
     r"|\bmy own (?:content|copy|photos?|images?|logo|text)\b"
     r"|\b(?:you|the freelancer|developer|designer)\s+(?:will|should|need to|must|can)\s+(?:handle|provide|take care of|manage|host|write)\b[^,.;!?\n]{0,60}"
 )
+
+

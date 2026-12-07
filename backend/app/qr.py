@@ -252,3 +252,5 @@ def generate_qr_svg(data: str, module_px: int = 4, border: int = 3) -> str:
         f'<path d="{d}" fill="#20233F"/>'
         f"</svg>"
     )
+
+

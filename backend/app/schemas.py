@@ -64,3 +64,5 @@ class AnalyzeResponse(BaseModel):
     questions: list[Question]
     dimensions: list[DimensionStatus]
     meta: Meta
+
+    

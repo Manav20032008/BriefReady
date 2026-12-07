@@ -169,3 +169,5 @@ class TranslatePreviewRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=3000)
     source_lang: str = Field("en", min_length=2, max_length=10)
     target_lang: str = Field("hi", min_length=2, max_length=10)
+
+    

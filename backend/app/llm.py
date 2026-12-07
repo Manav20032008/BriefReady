@@ -137,3 +137,5 @@ class GroqClient:
 
     def generate(self, user_prompt: str) -> Any:
         return self.generate_structured(SYSTEM_PROMPT, user_prompt, RESPONSE_SCHEMA, max_tokens=2048)
+
+    

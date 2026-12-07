@@ -777,3 +777,4 @@ def analyze_change_request(
             pass
 
     return _deterministic_change_analysis(request_text, brief_sections, project_title)
+

@@ -187,3 +187,4 @@ def analyze_text(text: str, settings: Settings, llm: LLMClient | None = None) ->
 
     reason = "schema_invalid" if any("must" in v or "needs" in v for v in violations) else "quote_violation"
     return _fallback_result(text, settings, reason, MAX_ATTEMPTS - 1, warnings, started)
+

@@ -209,3 +209,5 @@ def analyze(text: str) -> dict[str, Any]:
         if r["status"] == "missing"
     ]
     return {"confirmed": confirmed, "unclear": unclear, "missing": missing, "dimensions": dims}
+
+

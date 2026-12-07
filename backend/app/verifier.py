@@ -115,3 +115,5 @@ def find_confirmed_violations(items: list[dict[str, Any]], text: str) -> list[st
         elif contains_vague_term(it["quote"]):
             bad.append(f'vague term inside confirmed quote: "{it["quote"]}"')
     return bad
+
+

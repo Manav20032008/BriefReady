@@ -109,3 +109,4 @@ def load_settings() -> Settings:
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
         strict_email_dns=_bool("STRICT_EMAIL_DNS", False),
     )
+

@@ -165,3 +165,5 @@ def verify_totp(secret: str, code: str, *, window: int = 1, for_time: int | None
 
 def generate_backup_codes(count: int = 6) -> list[str]:
     return [f"{secrets.token_hex(2).upper()}-{secrets.token_hex(2).upper()}" for _ in range(count)]
+
+
