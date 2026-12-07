@@ -1,4 +1,3 @@
-# Render blueprint: deploys the API from /backend (free tier).
 services:
   - type: web
     name: briefready-api
@@ -12,8 +11,14 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.3
       - key: GROQ_API_KEY
-        sync: false          # paste in the Render dashboard
+        sync: false
       - key: GROQ_MODEL
         value: llama-3.3-70b-versatile
       - key: FRONTEND_ORIGINS
-        sync: false          # e.g. https://briefready.vercel.app
+        sync: false          # Paste your Vercel URL after deploying frontend
+      - key: JWT_SECRET
+        generateValue: true  # Render auto-generates a secure random secret
+      - key: DATABASE_PATH
+        value: /tmp/briefready.db
+      - key: SEED_DEMO_DATA
+        value: "true"
